@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">MedCompass</string>
+    <string name="team_watermark">Made By Team (Mohammed Anas, Saif, Nikita, Pratista) in Spectrum 1.0</string>
+    <string name="sign_in_title">MedCompass Care Finder</string>
+    <string name="sign_in_subtitle">Discover verified nearby hospitals, clinics, and doctors with live GPS, Maps, and Gemini care guidance.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_ai_guide">AI Care</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="location_permission_rationale">Location access helps MedCompass discover verified hospitals and clinics nearest to you.</string>
+    <string name="enable_location">Enable Location</string>
+    <string name="search_placeholder">Search hospitals, clinics, or specialties...</string>
+    <string name="no_results_title">No matching providers found</string>
+    <string name="no_results_body">Try widening your distance radius, clearing filters, or searching another city.</string>
+    <string name="fee_not_published">Fee not published by clinic — call to confirm</string>
+    <string name="hours_not_published">Hours not published — call clinic</string>
+    <string name="availability_call_confirm">Live slot schedule not published — call or request appointment</string>
+</resources>

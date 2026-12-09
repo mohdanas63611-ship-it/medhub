@@ -1,0 +1,208 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('preferredSpecialty' in data) || (data.preferredSpecialty is string && data.preferredSpecialty.size() <= 80)) &&
+             data.maxDistanceKm is int && data.maxDistanceKm >= 1 && data.maxDistanceKm <= 100 &&
+             data.budgetTier in ['ANY', 'LOW', 'MODERATE', 'PREMIUM'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppointment(data, userId) {
+      return data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.facilityId is string && data.facilityId.size() >= 1 && data.facilityId.size() <= 160 &&
+             data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 160 &&
+             data.facilityAddress is string && data.facilityAddress.size() >= 1 && data.facilityAddress.size() <= 250 &&
+             (!('facilityPhone' in data) || (data.facilityPhone is string && data.facilityPhone.size() <= 40)) &&
+             (!('doctorName' in data) || (data.doctorName is string && data.doctorName.size() <= 120)) &&
+             data.specialization is string && data.specialization.size() >= 1 && data.specialization.size() <= 80 &&
+             data.preferredDate is string && data.preferredDate.size() >= 1 && data.preferredDate.size() <= 30 &&
+             data.preferredTimeWindow is string && data.preferredTimeWindow.size() >= 1 && data.preferredTimeWindow.size() <= 40 &&
+             data.visitType in ['IN_PERSON', 'TELEHEALTH'] &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 400 &&
+             data.status in ['REQUESTED', 'CONFIRMED', 'CANCELLED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedProvider(data, userId) {
+      return data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 160 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+             data.category in ['HOSPITAL', 'CLINIC', 'DOCTOR'] &&
+             data.address is string && data.address.size() >= 1 && data.address.size() <= 250 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             data.specialization is string && data.specialization.size() >= 1 && data.specialization.size() <= 120 &&
+             (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
+             (!('reviewCount' in data) || (data.reviewCount is int && data.reviewCount >= 0)) &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProviderReview(data) {
+      return data.userId == request.auth.uid &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 160 &&
+             data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 160 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 600 &&
+             data.visitType in ['IN_PERSON', 'TELEHEALTH'] &&
+             data.publicListing is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.role in ['USER', 'MODEL'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             (!('recommendedFacilityNames' in data) || (
+               data.recommendedFacilityNames is list &&
+               data.recommendedFacilityNames.size() <= 10 &&
+               (data.recommendedFacilityNames.size() == 0 || data.recommendedFacilityNames[0] is string)
+             )) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'maxDistanceKm', 'budgetTier', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'preferredSpecialty', 'maxDistanceKm', 'budgetTier', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredSpecialty', 'maxDistanceKm', 'budgetTier', 'updatedAt']);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      match /appointments/{appointmentId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(appointmentId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(appointmentId) &&
+                         incoming().status == 'REQUESTED' &&
+                         incoming().keys().hasAll(['userId', 'facilityId', 'facilityName', 'facilityAddress', 'specialization', 'preferredDate', 'preferredTimeWindow', 'visitType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'facilityId', 'facilityName', 'facilityAddress', 'facilityPhone', 'doctorName', 'specialization', 'preferredDate', 'preferredTimeWindow', 'visitType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidAppointment(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(appointmentId) &&
+                         existing().status != 'CANCELLED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAppointment(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['preferredDate', 'preferredTimeWindow', 'visitType', 'reason', 'status', 'updatedAt']);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(appointmentId);
+      }
+
+      match /saved_providers/{providerId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(providerId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(providerId) &&
+                         incoming().keys().hasAll(['userId', 'providerId', 'name', 'category', 'address', 'specialization', 'latitude', 'longitude', 'source', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'providerId', 'name', 'category', 'address', 'phone', 'specialization', 'rating', 'reviewCount', 'latitude', 'longitude', 'source', 'createdAt', 'updatedAt']) &&
+                         isValidSavedProvider(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(providerId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSavedProvider(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'phone', 'specialization', 'rating', 'reviewCount', 'updatedAt']);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(providerId);
+      }
+
+      match /chat_messages/{messageId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(messageId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'recommendedFacilityNames', 'createdAt']) &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(messageId);
+      }
+    }
+
+    match /provider_reviews/{reviewId} {
+      allow get: if isSignedIn() &&
+                    isValidId(reviewId) &&
+                    (existing().userId == request.auth.uid || existing().publicListing == true);
+
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || existing().publicListing == true);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'providerId', 'providerName', 'rating', 'comment', 'visitType', 'publicListing', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'authorName', 'providerId', 'providerName', 'rating', 'comment', 'visitType', 'publicListing', 'createdAt', 'updatedAt']) &&
+                       isValidProviderReview(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().providerId == existing().providerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidProviderReview(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'visitType', 'publicListing', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(reviewId) && existing().userId == request.auth.uid;
+    }
+  }
+}

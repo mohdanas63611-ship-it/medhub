@@ -1,0 +1,6 @@
+{
+  "name": "MedCompass",
+  "description": "AI-powered hospital and doctor finder with live Google Maps discovery, verified clinic details, appointment booking, and Gemini care guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

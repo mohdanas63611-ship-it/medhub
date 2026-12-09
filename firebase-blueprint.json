@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences for healthcare discovery and recommendations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "Optional user email address." },
+        "preferredSpecialty": { "type": "string", "description": "Optional preferred medical specialty." },
+        "maxDistanceKm": { "type": "integer", "description": "Preferred search radius in kilometers (1-100)." },
+        "budgetTier": {
+          "type": "string",
+          "enum": ["ANY", "LOW", "MODERATE", "PREMIUM"],
+          "description": "Preferred care budget tier."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "maxDistanceKm", "budgetTier", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "User-submitted appointment request for a discovered hospital, clinic, or verified doctor.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "facilityId": { "type": "string", "description": "Verified place or facility ID." },
+        "facilityName": { "type": "string", "description": "Verified hospital or clinic name." },
+        "facilityAddress": { "type": "string", "description": "Verified street address." },
+        "facilityPhone": { "type": "string", "description": "Optional verified clinic phone number." },
+        "doctorName": { "type": "string", "description": "Optional verified physician name." },
+        "specialization": { "type": "string", "description": "Requested medical specialization." },
+        "preferredDate": { "type": "string", "description": "Preferred appointment date." },
+        "preferredTimeWindow": { "type": "string", "description": "Preferred time window." },
+        "visitType": {
+          "type": "string",
+          "enum": ["IN_PERSON", "TELEHEALTH"],
+          "description": "Requested visit format."
+        },
+        "reason": { "type": "string", "description": "Visit reason or notes." },
+        "status": {
+          "type": "string",
+          "enum": ["REQUESTED", "CONFIRMED", "CANCELLED"],
+          "description": "Current appointment request status."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "facilityId", "facilityName", "facilityAddress",
+        "specialization", "preferredDate", "preferredTimeWindow",
+        "visitType", "reason", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "SavedProvider": {
+      "title": "SavedProvider",
+      "description": "Bookmarked real hospital, clinic, or verified doctor for comparison and quick access.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "providerId": { "type": "string", "description": "Verified provider ID." },
+        "name": { "type": "string", "description": "Provider name." },
+        "category": {
+          "type": "string",
+          "enum": ["HOSPITAL", "CLINIC", "DOCTOR"],
+          "description": "Provider type."
+        },
+        "address": { "type": "string", "description": "Verified address." },
+        "phone": { "type": "string", "description": "Optional verified phone number." },
+        "specialization": { "type": "string", "description": "Verified specialization or category." },
+        "rating": { "type": "number", "description": "Optional verified rating (0-5)." },
+        "reviewCount": { "type": "integer", "description": "Optional verified review count." },
+        "latitude": { "type": "number", "description": "WGS84 latitude." },
+        "longitude": { "type": "number", "description": "WGS84 longitude." },
+        "source": { "type": "string", "description": "Verification data source label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "providerId", "name", "category", "address",
+        "specialization", "latitude", "longitude", "source", "createdAt", "updatedAt"
+      ]
+    },
+    "ProviderReview": {
+      "title": "ProviderReview",
+      "description": "Verified authenticated user review for a real hospital, clinic, or doctor.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Reviewer Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Reviewer display name." },
+        "providerId": { "type": "string", "description": "Verified provider ID." },
+        "providerName": { "type": "string", "description": "Verified provider name." },
+        "rating": { "type": "integer", "description": "User rating from 1 to 5." },
+        "comment": { "type": "string", "description": "Review text." },
+        "visitType": {
+          "type": "string",
+          "enum": ["IN_PERSON", "TELEHEALTH"],
+          "description": "Visit format reviewed."
+        },
+        "publicListing": { "type": "boolean", "description": "Whether visible to signed-in users." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "authorName", "providerId", "providerName",
+        "rating", "comment", "visitType", "publicListing", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted multi-turn Gemini Care Navigator chat message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "MODEL"],
+          "description": "Message speaker role."
+        },
+        "text": { "type": "string", "description": "Message body." },
+        "recommendedFacilityNames": {
+          "type": "array",
+          "description": "Optional list of referenced verified facilities."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user healthcare search preferences and profile."
+    },
+    "/users/{userId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "User's booked appointment requests."
+    },
+    "/users/{userId}/saved_providers/{providerId}": {
+      "schema": { "$ref": "#/entities/SavedProvider" },
+      "description": "User's saved hospitals, clinics, and doctors."
+    },
+    "/provider_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProviderReview" },
+      "description": "Signed-in community reviews for healthcare providers."
+    },
+    "/users/{userId}/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User's multi-turn Gemini Care Navigator conversation history."
+    }
+  }
+}
